@@ -1,0 +1,5 @@
+# Extra dependencies needed only for running the test suite locally
+# (in-memory SQLite for fast, DB-less integration tests).
+# Install with: pip install -r requirements-dev.txt
+-r requirements.txt
+aiosqlite==0.20.0
