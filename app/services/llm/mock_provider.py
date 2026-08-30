@@ -212,6 +212,27 @@ def _extract_incident_title(text: str) -> str:
     return match.group(1).strip() if match else "this incident"
 
 
+def _strip_kb_search_observation(text: str) -> str:
+    """
+    kb_search returns reference material from a general knowledge base —
+    it can legitimately mention terms from *other* incident types (e.g. a
+    weak third-place match on "OOM" for an incident that's actually about
+    replica lag). That's fine for a real reasoning model, which can judge
+    relevance, but it actively confuses this mock's naive keyword-priority
+    matching. So the mock's own scenario-picking heuristic deliberately
+    ignores kb_search's observation text and only looks at the incident's
+    own data (title/service/severity plus fetch_logs/fetch_metrics/
+    fetch_code_diff observations) — the same scope a human would trust
+    first when a retrieved reference and direct evidence disagree.
+    """
+    return re.sub(
+        r"Action: kb_search\([^)]*\)\nObservation:.*?(?=\n\nStep|\Z)",
+        "",
+        text,
+        flags=re.DOTALL,
+    )
+
+
 def _next_agent_step(prompt: str) -> dict:
     """
     Deterministic ReAct policy for the mock provider: investigate with
@@ -246,7 +267,7 @@ def _next_agent_step(prompt: str) -> dict:
             "action_input": {"query": title},
         }
 
-    scenario = _pick_scenario(prompt)
+    scenario = _pick_scenario(_strip_kb_search_observation(prompt))
     return {
         "thought": (
             "I've gathered logs, metrics, and a matching knowledge base "
